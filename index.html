@@ -1075,6 +1075,20 @@
       </div>
       <form id="assetForm" class="space-y-4 text-xs">
         <input type="hidden" id="editAssetId" />
+        <div id="stockItemTypeBar" class="hidden p-3 rounded-xl bg-sky-950/30 border border-sky-500/35 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-sky-300 uppercase tracking-wider">O que você quer adicionar no Estoque TI?</span>
+            <div id="stockQtyWrapper" class="flex items-center gap-1.5">
+              <label for="fieldStockQty" class="text-[11px] font-bold text-zinc-300">Qtd:</label>
+              <input id="fieldStockQty" type="number" min="1" max="200" value="1" class="w-16 px-2 py-1 rounded-lg bg-[#111113] border border-sky-500/40 text-zinc-100 text-center font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-stock-mode="pc" class="stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-sky-500 text-zinc-950 border-sky-400">💻 PC / Desktop</button>
+            <button type="button" data-stock-mode="monitor" class="stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]">🖥️ Monitor Avulso</button>
+            <button type="button" data-stock-mode="kit" class="stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]">📦 Kit (PC + Mon.)</button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-zinc-400 font-semibold mb-1">Área *</label>
@@ -3379,6 +3393,30 @@
     const assetModal = document.getElementById('assetModal');
     const closeAssetModalFn = () => { assetModal.classList.add('hidden'); assetModal.classList.remove('flex'); };
 
+    function applyStockItemMode(mode) {
+      document.querySelectorAll('.stock-mode-btn').forEach(btn => {
+        const active = btn.dataset.stockMode === mode;
+        btn.className = active
+          ? 'stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-sky-500 text-zinc-950 border-sky-400'
+          : 'stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]';
+      });
+      const pcInput = document.getElementById('fieldPc');
+      const monInput = document.getElementById('fieldMonitor');
+      if (mode === 'monitor') {
+        pcInput.value = 'Sem PC';
+        if (monInput.value === 'Sem Monitor') monInput.value = '';
+        monInput.focus();
+      } else if (mode === 'pc') {
+        if (pcInput.value === 'Sem PC') pcInput.value = '';
+        monInput.value = 'Sem Monitor';
+        pcInput.focus();
+      } else {
+        if (pcInput.value === 'Sem PC') pcInput.value = '';
+        if (monInput.value === 'Sem Monitor') monInput.value = '';
+        pcInput.focus();
+      }
+    }
+
     function openNewAssetModal(isStock = false) {
       document.getElementById('assetModalTitle').textContent = isStock ? 'Novo Item no Estoque TI' : 'Nova Máquina / Posto';
       document.getElementById('editAssetId').value = '';
@@ -3387,6 +3425,10 @@
       document.getElementById('fieldPosicao').value = isStock ? getNextStockCode(0) : '';
       document.getElementById('fieldPc').value = '';
       document.getElementById('fieldMonitor').value = isStock ? 'Sem Monitor' : '';
+      document.getElementById('fieldStockQty').value = '1';
+      document.getElementById('stockItemTypeBar').classList.toggle('hidden', !isStock);
+      document.getElementById('stockQtyWrapper').classList.toggle('hidden', !isStock);
+      if (isStock) applyStockItemMode('pc');
       document.getElementById('fieldSerial').value = '';
       document.getElementById('fieldMac').value = '';
       document.getElementById('fieldLote').value = isStock ? 'Estoque' : 'Padrão';
@@ -3404,6 +3446,7 @@
       if (!rec) return;
       document.getElementById('assetModalTitle').textContent = `Editar / Troca — ${rec.setor} • ${rec.posicao}`;
       document.getElementById('editAssetId').value = rec.id;
+      document.getElementById('stockItemTypeBar').classList.add('hidden');
       document.getElementById('fieldArea').value = rec.area || 'Operação';
       document.getElementById('fieldSetor').value = rec.setor || '';
       document.getElementById('fieldPosicao').value = rec.posicao || '';
@@ -3873,7 +3916,11 @@ Regras obrigatórias:
             const isMonStock = normalizePcBrandGroup(s.pc_marca) === null && s.monitor_marca && !/sem monitor/i.test(s.monitor_marca);
             if (wantsMonitorOnly && !isMonStock) return false;
             if (wantsDesktopOnly && isMonStock) return false;
-            if (detectedLoteDel && !String(s.lote || '').toLowerCase().includes(detectedLoteDel.replace(/^lote\s+/i, ''))) return false;
+            if (detectedLoteDel) {
+              const loteKey = detectedLoteDel.replace(/^lote\s+/i, '');
+              const hayLote = `${s.lote || ''} ${s.observacoes || ''}`.toLowerCase();
+              if (!hayLote.includes(loteKey)) return false;
+            }
             if (brandDel) {
               const hayBrand = `${s.pc_marca || ''} ${s.monitor_marca || ''}`.toLowerCase().replace(/\s+/g, '');
               if (!hayBrand.includes(brandDel)) return false;
@@ -4772,6 +4819,15 @@ Regras obrigatórias:
     document.getElementById('btnAddStockItem').addEventListener('click', () => openNewAssetModal(true));
     document.getElementById('closeAssetModal').addEventListener('click', closeAssetModalFn);
     document.getElementById('cancelAssetModal').addEventListener('click', closeAssetModalFn);
+    document.querySelectorAll('.stock-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyStockItemMode(btn.dataset.stockMode));
+    });
+    document.getElementById('fieldArea').addEventListener('change', (e) => {
+      const isEditing = Boolean(document.getElementById('editAssetId').value);
+      const isStock = e.target.value === 'Estoque';
+      document.getElementById('stockItemTypeBar').classList.toggle('hidden', !isStock || isEditing);
+      document.getElementById('stockQtyWrapper').classList.toggle('hidden', !isStock || isEditing);
+    });
 
     document.getElementById('assetForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -4780,8 +4836,8 @@ Regras obrigatórias:
         area: document.getElementById('fieldArea').value,
         setor: document.getElementById('fieldSetor').value.trim(),
         posicao: document.getElementById('fieldPosicao').value.trim(),
-        pc_marca: document.getElementById('fieldPc').value.trim(),
-        monitor_marca: document.getElementById('fieldMonitor').value.trim(),
+        pc_marca: document.getElementById('fieldPc').value.trim() || 'Sem PC',
+        monitor_marca: document.getElementById('fieldMonitor').value.trim() || 'Sem Monitor',
         numero_serie: document.getElementById('fieldSerial').value.trim().toUpperCase(),
         mac_address: document.getElementById('fieldMac').value.trim().toUpperCase(),
         lote: document.getElementById('fieldLote').value.trim() || 'Padrão',
@@ -4792,6 +4848,9 @@ Regras obrigatórias:
       const analyst = document.getElementById('fieldAnalyst').value.trim() || 'David (TI)';
       const ticket = document.getElementById('fieldTicket').value.trim();
       const reason = document.getElementById('fieldReason').value.trim();
+      const qty = (!id && payload.area === 'Estoque')
+        ? Math.min(200, Math.max(1, parseInt(document.getElementById('fieldStockQty').value, 10) || 1))
+        : 1;
 
       try {
         if (id) {
@@ -4799,10 +4858,32 @@ Regras obrigatórias:
           await persistUpdate(id, payload);
           await logHistory('Edição / Troca', payload.setor, payload.posicao, `${prev?.pc_marca || '—'} / ${prev?.monitor_marca || '—'}`, `${payload.pc_marca} / ${payload.monitor_marca}`, analyst, ticket, reason);
           showToast('Registro atualizado com sucesso!', 'success');
+        } else if (qty > 1) {
+          const batchPayloads = [];
+          for (let i = 0; i < qty; i++) {
+            batchPayloads.push({
+              ...payload,
+              posicao: getNextStockCode(i),
+              numero_serie: i === 0 ? payload.numero_serie : '',
+              mac_address: i === 0 ? payload.mac_address : ''
+            });
+          }
+          if (isCloudConnected) {
+            const savedRows = await sbFetch(TABLE_ASSETS, {
+              method: 'POST',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify(batchPayloads)
+            });
+            if (Array.isArray(savedRows)) allRecords.push(...savedRows);
+          } else {
+            for (const item of batchPayloads) await persistCreate(item);
+          }
+          await logHistory('Entrada Estoque TI', payload.setor, `${qty} itens`, '—', `${qty}x ${payload.pc_marca} / ${payload.monitor_marca}`, analyst, ticket, reason);
+          showToast(`${qty} item(ns) adicionado(s) ao Estoque TI!`, 'success');
         } else {
           await persistCreate(payload);
           await logHistory('Cadastro', payload.setor, payload.posicao, '—', `${payload.pc_marca} / ${payload.monitor_marca}`, analyst, ticket, reason);
-          showToast('Nova máquina cadastrada!', 'success');
+          showToast('Novo item cadastrado!', 'success');
         }
         splitRecords();
         refreshAllUI();
@@ -5094,8 +5175,9 @@ Regras obrigatórias:
       btn.textContent = '⏳ Analisando...';
 
       try {
+        const isDeleteCmd = /\b(?:remover|remove|excluir|exclui|apagar|apaga|deletar|deleta|tirar|tira|limpar|zerar)\b/i.test(raw);
         const hasKey = Boolean(getGeminiApiKey());
-        if (hasKey) {
+        if (hasKey && !isDeleteCmd) {
           const geminiResult = await callGeminiStructuredParse(raw, def);
           if (geminiResult.rows && geminiResult.rows.length > 0) {
             renderImportPreview(geminiResult.rows, geminiResult);
@@ -5106,9 +5188,11 @@ Regras obrigatórias:
         const localRows = parseImportLocal(raw, def);
         renderImportPreview(localRows, {
           engine: 'local',
-          summary: hasKey
-            ? 'Interpretado pelo motor local.'
-            : 'Interpretado instantaneamente pelo leitor inteligente local.'
+          summary: isDeleteCmd
+            ? 'Exclusão em lote detectada pelo leitor inteligente local.'
+            : (hasKey
+              ? 'Interpretado pelo motor local.'
+              : 'Interpretado instantaneamente pelo leitor inteligente local.')
         });
       } catch (err) {
         const localRows = parseImportLocal(raw, def);
