@@ -1212,10 +1212,10 @@
 
   <!-- ==================== MODAL: PULL MACHINE FROM STOCK TO PA ==================== -->
   <div id="pullStockModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4 modal-backdrop-enhanced">
-    <div class="bg-[#18181B] border border-[#27272A] rounded-2xl w-full max-w-lg p-6">
+    <div class="bg-[#18181B] border border-[#27272A] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h3 id="pullStockModalTitle" class="text-base font-extrabold text-white">📦 Puxar do Estoque TI</h3>
+          <h3 id="pullStockModalTitle" class="text-base font-extrabold text-white">📦 Puxar PC e Monitor do Estoque TI</h3>
           <p id="pullStockTargetSubtitle" class="text-xs text-sky-300 font-bold mt-0.5"></p>
         </div>
         <button id="closePullStockModal" type="button" class="text-zinc-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
@@ -1225,13 +1225,6 @@
         <input type="hidden" id="pullTargetSetor" />
         <input type="hidden" id="pullTargetPosicao" />
         <input type="hidden" id="pullTargetArea" />
-        <input type="hidden" id="pullStockMode" value="pc" />
-
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-pull-mode="pc" class="pull-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-sky-500 text-zinc-950 border-sky-400">💻 PC / Desktop</button>
-          <button type="button" data-pull-mode="monitor" class="pull-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]">🖥️ Monitor Avulso</button>
-          <button type="button" data-pull-mode="all" class="pull-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]">📦 Todos / Kit</button>
-        </div>
 
         <div id="pullCurrentMachineInfo" class="hidden p-3 rounded-xl bg-[#111113] border border-[#27272A] text-zinc-300"></div>
 
@@ -1253,22 +1246,29 @@
             </select>
           </div>
           <div>
-            <label class="block text-zinc-400 font-semibold mb-1">Buscar no Estoque (EST / S/N)</label>
-            <input id="pullStockSearchInput" type="text" placeholder="Ex: EST-001, S/N..." class="w-full px-3 py-2 rounded-xl bg-[#111113] border border-[#27272A] text-zinc-100" />
+            <label class="block text-zinc-400 font-semibold mb-1">Buscar no Estoque (EST / S/N / Marca)</label>
+            <input id="pullStockSearchInput" type="text" placeholder="Ex: EST-001, Positivo, S/N..." class="w-full px-3 py-2 rounded-xl bg-[#111113] border border-[#27272A] text-zinc-100" />
           </div>
         </div>
 
-        <div>
-          <label id="pullStockSelectLabel" class="block text-zinc-400 font-semibold mb-1">Escolha a Máquina do Estoque TI *</label>
-          <select id="pullStockSelect" required size="5" class="w-full p-2 rounded-xl bg-[#111113] border border-sky-500/40 text-zinc-100 font-mono text-xs focus:outline-none focus:border-sky-400"></select>
-          <p id="pullStockAvailCount" class="text-[11px] text-zinc-400 mt-1"></p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pullStockPcSelect" class="block text-sky-300 font-extrabold mb-1">💻 1. PC / Desktop do Estoque</label>
+            <select id="pullStockPcSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#111113] border border-sky-500/40 text-zinc-100 font-mono text-xs focus:outline-none focus:border-sky-400"></select>
+            <p id="pullStockPcCount" class="text-[11px] text-zinc-400 mt-1"></p>
+          </div>
+          <div>
+            <label for="pullStockMonitorSelect" class="block text-emerald-300 font-extrabold mb-1">🖥️ 2. Monitor do Estoque</label>
+            <select id="pullStockMonitorSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#111113] border border-emerald-500/40 text-zinc-100 font-mono text-xs focus:outline-none focus:border-emerald-400"></select>
+            <p id="pullStockMonCount" class="text-[11px] text-zinc-400 mt-1"></p>
+          </div>
         </div>
 
         <label id="pullReturnOldWrapper" class="hidden flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer">
           <input id="pullReturnOldToStock" type="checkbox" checked class="mt-0.5 accent-amber-500" />
           <div>
-            <div id="pullReturnOldTitle" class="font-bold text-amber-200">↩️ Devolver máquina atual desta PA para o Estoque TI</div>
-            <div id="pullReturnOldDesc" class="text-[11px] text-zinc-400">O equipamento substituído voltará automaticamente para o Estoque TI como reserva.</div>
+            <div class="font-bold text-amber-200">↩️ Devolver equipamento(s) antigo(s) desta PA para o Estoque TI</div>
+            <div class="text-[11px] text-zinc-400">O PC e/ou monitor substituído voltará automaticamente para o Estoque TI como reserva.</div>
           </div>
         </label>
 
@@ -3535,79 +3535,60 @@
       return normalizePcBrandGroup(s.pc_marca) === null && Boolean(s.monitor_marca && !/sem monitor/i.test(s.monitor_marca));
     }
 
-    function applyPullStockMode(mode) {
-      document.getElementById('pullStockMode').value = mode;
-      document.querySelectorAll('.pull-mode-btn').forEach(btn => {
-        const active = btn.dataset.pullMode === mode;
-        btn.className = active
-          ? 'pull-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-sky-500 text-zinc-950 border-sky-400'
-          : 'pull-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]';
-      });
-      const selLabel = document.getElementById('pullStockSelectLabel');
-      const retTitle = document.getElementById('pullReturnOldTitle');
-      const retDesc = document.getElementById('pullReturnOldDesc');
-      if (mode === 'monitor') {
-        selLabel.textContent = 'Escolha o Monitor do Estoque TI *';
-        retTitle.textContent = '↩️ Devolver monitor atual desta PA para o Estoque TI';
-        retDesc.textContent = 'O monitor substituído voltará automaticamente para o Estoque TI como reserva.';
-      } else {
-        selLabel.textContent = 'Escolha a Máquina do Estoque TI *';
-        retTitle.textContent = '↩️ Devolver máquina atual desta PA para o Estoque TI';
-        retDesc.textContent = 'O equipamento substituído voltará automaticamente para o Estoque TI como reserva.';
-      }
-      populatePullStockOptions();
-    }
-
     function populatePullStockOptions() {
-      const mode = document.getElementById('pullStockMode').value || 'pc';
-      const brandFilter = document.getElementById('pullStockBrandFilter').value;
+      const brandFilter = document.getElementById('pullStockBrandFilter').value.trim().toLowerCase();
       const q = document.getElementById('pullStockSearchInput').value.trim().toLowerCase();
-      const sel = document.getElementById('pullStockSelect');
-      const countEl = document.getElementById('pullStockAvailCount');
+      const pcSel = document.getElementById('pullStockPcSelect');
+      const monSel = document.getElementById('pullStockMonitorSelect');
+      const pcCountEl = document.getElementById('pullStockPcCount');
+      const monCountEl = document.getElementById('pullStockMonCount');
 
-      const avail = stockItems
-        .filter(s => {
-          const monOnly = isMonitorOnlyStock(s);
-          if (mode === 'pc' && monOnly) return false;
-          if (mode === 'monitor' && (!s.monitor_marca || /sem monitor/i.test(s.monitor_marca))) return false;
-          if (brandFilter) {
-            if (mode === 'monitor') {
-              if (!String(s.monitor_marca || '').toLowerCase().includes(brandFilter.toLowerCase())) return false;
-            } else {
-              const matchPc = normalizePcBrandGroup(s.pc_marca) === brandFilter;
-              const matchMon = mode === 'all' && String(s.monitor_marca || '').toLowerCase().includes(brandFilter.toLowerCase());
-              if (!matchPc && !matchMon) return false;
-            }
-          }
-          if (q) {
-            const hay = `${s.posicao} ${s.pc_marca} ${s.monitor_marca} ${s.numero_serie || ''} ${s.mac_address || ''} ${s.observacoes || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => String(a.posicao || '').localeCompare(String(b.posicao || ''), 'pt-BR', { numeric: true }));
+      const prevPc = pcSel.value;
+      const prevMon = monSel.value;
 
-      const emptyMsg = mode === 'monitor'
-        ? 'Nenhum monitor disponível no Estoque TI com esse filtro'
-        : 'Nenhuma máquina disponível no Estoque TI com esse filtro';
+      const sortedStock = [...stockItems].sort((a, b) =>
+        String(a.posicao || '').localeCompare(String(b.posicao || ''), 'pt-BR', { numeric: true })
+      );
 
-      if (!avail.length) {
-        sel.innerHTML = `<option value="" disabled>${emptyMsg}</option>`;
-        countEl.textContent = mode === 'monitor' ? '0 monitores disponíveis no estoque' : '0 máquinas disponíveis no estoque';
-        document.getElementById('btnConfirmPullStock').disabled = true;
-      } else {
-        sel.innerHTML = avail.map((s, idx) => {
-          const snText = s.numero_serie ? ` • S/N: ${s.numero_serie}` : '';
-          const label = mode === 'monitor'
-            ? `${s.posicao} — Monitor ${s.monitor_marca}${isMonitorOnlyStock(s) ? ' (Avulso)' : ` [Kit c/ ${s.pc_marca}]`}${snText}`
-            : `${s.posicao} — ${s.pc_marca} (${s.monitor_marca || 'Sem Monitor'})${snText}`;
-          return `<option value="${escapeHTML(s.id)}" ${idx === 0 ? 'selected' : ''}>${escapeHTML(label)}</option>`;
-        }).join('');
-        countEl.textContent = mode === 'monitor'
-          ? `${avail.length} monitor(es) pronto(s) no Estoque TI`
-          : `${avail.length} máquina(s) pronta(s) no Estoque TI`;
-        document.getElementById('btnConfirmPullStock').disabled = false;
-      }
+      const matchesCommon = (s) => {
+        if (q) {
+          const hay = `${s.posicao} ${s.pc_marca} ${s.monitor_marca} ${s.numero_serie || ''} ${s.mac_address || ''} ${s.observacoes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const pcAvail = sortedStock.filter(s => {
+        if (normalizePcBrandGroup(s.pc_marca) === null) return false;
+        if (!matchesCommon(s)) return false;
+        if (brandFilter && !String(s.pc_marca || '').toLowerCase().includes(brandFilter)) return false;
+        return true;
+      });
+
+      const monAvail = sortedStock.filter(s => {
+        if (!s.monitor_marca || /sem monitor/i.test(s.monitor_marca)) return false;
+        if (!matchesCommon(s)) return false;
+        if (brandFilter && !String(s.monitor_marca || '').toLowerCase().includes(brandFilter)) return false;
+        return true;
+      });
+
+      pcSel.innerHTML = `<option value="">— Não alterar PC —</option>` + pcAvail.map(s => {
+        const snText = s.numero_serie ? ` • S/N: ${s.numero_serie}` : '';
+        return `<option value="${escapeHTML(s.id)}">${escapeHTML(`${s.posicao} — ${s.pc_marca}${snText}`)}</option>`;
+      }).join('');
+
+      monSel.innerHTML = `<option value="">— Não alterar Monitor —</option>` + monAvail.map(s => {
+        const snText = s.numero_serie ? ` • S/N: ${s.numero_serie}` : '';
+        const tag = isMonitorOnlyStock(s) ? 'Avulso' : `Kit c/ ${s.pc_marca}`;
+        return `<option value="${escapeHTML(s.id)}">${escapeHTML(`${s.posicao} — Monitor ${s.monitor_marca} (${tag})${snText}`)}</option>`;
+      }).join('');
+
+      if (prevPc && [...pcSel.options].some(o => o.value === prevPc)) pcSel.value = prevPc;
+      if (prevMon && [...monSel.options].some(o => o.value === prevMon)) monSel.value = prevMon;
+
+      pcCountEl.textContent = `${pcAvail.length} PC(s) disponível(is) no estoque`;
+      monCountEl.textContent = `${monAvail.length} monitor(es) disponível(is) no estoque`;
+      document.getElementById('btnConfirmPullStock').disabled = (pcAvail.length === 0 && monAvail.length === 0);
     }
 
     window.openPullStockModal = (existingId, area, setor, posicao) => {
@@ -3617,6 +3598,7 @@
       }
       const existingRec = existingId ? assets.find(a => String(a.id) === String(existingId)) : null;
       const hasCurrentPc = existingRec && normalizePcBrandGroup(existingRec.pc_marca) !== null;
+      const hasCurrentMon = existingRec && Boolean(existingRec.monitor_marca && !/sem monitor/i.test(existingRec.monitor_marca));
 
       document.getElementById('pullTargetExistingId').value = existingRec ? existingRec.id : '';
       document.getElementById('pullTargetArea').value = area || (CALL_OPERATIONS[setor] ? 'Operação' : 'Administrativo');
@@ -3626,22 +3608,24 @@
 
       const infoEl = document.getElementById('pullCurrentMachineInfo');
       const returnWrap = document.getElementById('pullReturnOldWrapper');
-      if (hasCurrentPc) {
+      if (hasCurrentPc || hasCurrentMon) {
         infoEl.classList.remove('hidden');
-        infoEl.innerHTML = `Atual na PA: <strong class="text-white">${escapeHTML(existingRec.pc_marca)}</strong> • Monitor: <strong class="text-emerald-300">${escapeHTML(existingRec.monitor_marca || 'Sem Monitor')}</strong>`;
+        infoEl.innerHTML = `Atual na PA: <strong class="text-white">${escapeHTML(existingRec.pc_marca || 'Sem PC')}</strong> • Monitor: <strong class="text-emerald-300">${escapeHTML(existingRec.monitor_marca || 'Sem Monitor')}</strong>`;
         returnWrap.classList.remove('hidden');
         document.getElementById('pullReturnOldToStock').checked = true;
       } else {
         infoEl.classList.remove('hidden');
-        infoEl.innerHTML = `<span class="text-amber-300 font-bold">⚠️ Esta PA está sem máquina no momento.</span> O item escolhido sairá do Estoque TI direto para esta posição.`;
+        infoEl.innerHTML = `<span class="text-amber-300 font-bold">⚠️ Esta PA está vazia no momento.</span> Escolha o PC e/ou o Monitor abaixo para levar direto do Estoque TI.`;
         returnWrap.classList.add('hidden');
         document.getElementById('pullReturnOldToStock').checked = false;
       }
 
       document.getElementById('pullStockBrandFilter').value = '';
       document.getElementById('pullStockSearchInput').value = '';
+      document.getElementById('pullStockPcSelect').value = '';
+      document.getElementById('pullStockMonitorSelect').value = '';
       document.getElementById('pullTicket').value = '';
-      applyPullStockMode('pc');
+      populatePullStockOptions();
 
       pullStockModal.classList.remove('hidden');
       pullStockModal.classList.add('flex');
@@ -5021,9 +5005,6 @@ Regras obrigatórias:
     });
 
     // Pull From Stock Modal Events (Inventory <-> Stock)
-    document.querySelectorAll('.pull-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => applyPullStockMode(btn.dataset.pullMode));
-    });
     document.getElementById('pullStockBrandFilter').addEventListener('change', populatePullStockOptions);
     document.getElementById('pullStockSearchInput').addEventListener('input', populatePullStockOptions);
     document.getElementById('closePullStockModal').addEventListener('click', closePullStockModalFn);
@@ -5031,10 +5012,14 @@ Regras obrigatórias:
 
     document.getElementById('pullStockForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const mode = document.getElementById('pullStockMode').value || 'pc';
-      const stockId = document.getElementById('pullStockSelect').value;
-      const stockItem = stockItems.find(s => String(s.id) === String(stockId));
-      if (!stockItem) return showToast('Selecione um item do Estoque TI.', 'error');
+      const selectedPcId = document.getElementById('pullStockPcSelect').value;
+      const selectedMonId = document.getElementById('pullStockMonitorSelect').value;
+      if (!selectedPcId && !selectedMonId) {
+        return showToast('Selecione um PC, um Monitor, ou ambos no Estoque TI.', 'error');
+      }
+
+      const pcStockItem = selectedPcId ? stockItems.find(s => String(s.id) === String(selectedPcId)) : null;
+      const monStockItem = selectedMonId ? stockItems.find(s => String(s.id) === String(selectedMonId)) : null;
 
       const existingId = document.getElementById('pullTargetExistingId').value;
       const targetArea = document.getElementById('pullTargetArea').value || 'Operação';
@@ -5046,134 +5031,119 @@ Regras obrigatórias:
 
       try {
         const existingTarget = existingId ? assets.find(a => String(a.id) === String(existingId)) : null;
+        const oldPc = existingTarget ? (existingTarget.pc_marca || 'Sem PC') : 'Sem PC';
+        const oldSn = existingTarget ? (existingTarget.numero_serie || '') : '';
+        const oldMac = existingTarget ? (existingTarget.mac_address || '') : '';
+        const oldMon = existingTarget ? (existingTarget.monitor_marca || 'Sem Monitor') : 'Sem Monitor';
+        const hadOldPc = existingTarget && normalizePcBrandGroup(oldPc) !== null;
+        const hadOldMon = existingTarget && Boolean(oldMon && !/sem monitor/i.test(oldMon));
 
-        if (existingTarget && mode === 'monitor') {
-          const oldMon = existingTarget.monitor_marca || 'Sem Monitor';
-          const hadOldMon = Boolean(oldMon && !/sem monitor/i.test(oldMon));
+        const newPc = pcStockItem ? pcStockItem.pc_marca : oldPc;
+        const newSn = pcStockItem ? (pcStockItem.numero_serie || '') : oldSn;
+        const newMac = pcStockItem ? (pcStockItem.mac_address || '') : oldMac;
+        const newMon = monStockItem ? monStockItem.monitor_marca : oldMon;
 
-          // Update ONLY the monitor on the target PA (keeps the PC intact)
-          await persistUpdate(existingTarget.id, {
-            monitor_marca: stockItem.monitor_marca,
-            observacoes: `Monitor retirado do Estoque (${stockItem.posicao})`
-          });
+        const notesParts = [];
+        if (pcStockItem) notesParts.push(`PC: ${pcStockItem.posicao}`);
+        if (monStockItem) notesParts.push(`Mon: ${monStockItem.posicao}`);
 
-          // Remove consumed monitor if standalone, otherwise detach monitor from the kit in stock
-          if (isMonitorOnlyStock(stockItem)) {
-            await persistDelete(stockItem.id);
-          } else {
-            await persistUpdate(stockItem.id, { monitor_marca: 'Sem Monitor' });
-          }
-
-          let returnedCode = '';
-          if (returnOld && hadOldMon) {
-            returnedCode = getNextStockCode(0);
-            await persistCreate({
-              area: 'Estoque',
-              setor: 'Estoque TI',
-              posicao: returnedCode,
-              pc_marca: 'Sem PC',
-              monitor_marca: oldMon,
-              numero_serie: '',
-              mac_address: '',
-              lote: 'Retorno PA',
-              tipo: 'Estoque',
-              status: 'Em Estoque',
-              observacoes: `Monitor retornado de ${targetSetor} • ${targetPos}`
-            });
-          }
-
-          await logHistory(
-            'Retirada Monitor Estoque',
-            targetSetor,
-            targetPos,
-            hadOldMon ? `${oldMon}${returnedCode ? ` (devolvido p/ ${returnedCode})` : ''}` : 'Sem Monitor',
-            `Monitor ${stockItem.monitor_marca} (vindo de ${stockItem.posicao})`,
-            analyst,
-            ticket
-          );
-          splitRecords();
-          refreshAllUI();
-          closePullStockModalFn();
-          showToast(`Monitor ${stockItem.monitor_marca} (${stockItem.posicao}) alocado em ${targetSetor} • ${targetPos}!`, 'success', 'Estoque Conectado');
-          return;
-        }
+        const sameStockRow = pcStockItem && monStockItem && String(pcStockItem.id) === String(monStockItem.id);
 
         if (existingTarget) {
-          const oldPc = existingTarget.pc_marca;
-          const oldSn = existingTarget.numero_serie || '';
-          const oldMac = existingTarget.mac_address || '';
-          const hadOldPc = normalizePcBrandGroup(oldPc) !== null;
-
-          // Update PA with the stock machine
           await persistUpdate(existingTarget.id, {
-            pc_marca: stockItem.pc_marca,
-            monitor_marca: existingTarget.monitor_marca && existingTarget.monitor_marca !== 'Sem Monitor'
-              ? existingTarget.monitor_marca
-              : (stockItem.monitor_marca || 'Sem Monitor'),
-            numero_serie: stockItem.numero_serie || '',
-            mac_address: stockItem.mac_address || '',
+            pc_marca: newPc,
+            monitor_marca: newMon,
+            numero_serie: newSn,
+            mac_address: newMac,
             status: 'Mapeado',
-            observacoes: `Retirado do Estoque (${stockItem.posicao})`
+            observacoes: `Retirado do Estoque (${notesParts.join(' | ')})`
           });
 
-          // Remove consumed item from Stock TI
-          await persistDelete(stockItem.id);
-
-          // Optionally return old PC back to Stock TI
-          let returnedCode = '';
-          if (returnOld && hadOldPc) {
-            returnedCode = getNextStockCode(0);
-            await persistCreate({
-              area: 'Estoque',
-              setor: 'Estoque TI',
-              posicao: returnedCode,
-              pc_marca: oldPc,
-              monitor_marca: 'Sem Monitor',
-              numero_serie: oldSn,
-              mac_address: oldMac,
-              lote: 'Retorno PA',
-              tipo: 'Estoque',
-              status: 'Em Estoque',
-              observacoes: `Retornado de ${targetSetor} • ${targetPos}`
-            });
+          if (sameStockRow) {
+            await persistDelete(pcStockItem.id);
+          } else {
+            if (pcStockItem) await persistDelete(pcStockItem.id);
+            if (monStockItem) {
+              if (isMonitorOnlyStock(monStockItem)) {
+                await persistDelete(monStockItem.id);
+              } else {
+                await persistUpdate(monStockItem.id, { monitor_marca: 'Sem Monitor' });
+              }
+            }
           }
-
-          await logHistory(
-            'Retirada Estoque TI',
-            targetSetor,
-            targetPos,
-            hadOldPc ? `${oldPc}${returnedCode ? ` (devolvido p/ ${returnedCode})` : ''}` : 'Sem Máquina',
-            `${stockItem.pc_marca} (vindo de ${stockItem.posicao})`,
-            analyst,
-            ticket
-          );
         } else {
-          // PA was a virtual gap (empty slot): move the stock item directly into this PA
-          await persistUpdate(stockItem.id, {
+          // PA era uma vaga vazia: move o item principal do estoque direto para a PA
+          const primaryItem = pcStockItem || monStockItem;
+          await persistUpdate(primaryItem.id, {
             area: targetArea,
             setor: targetSetor,
             posicao: targetPos,
+            pc_marca: newPc,
+            monitor_marca: newMon,
+            numero_serie: newSn,
+            mac_address: newMac,
             lote: 'Alocado Estoque',
             tipo: /sup/i.test(targetPos) ? 'Supervisão' : targetArea,
             status: 'Mapeado',
-            observacoes: `Alocado do Estoque TI (${stockItem.posicao})`
+            observacoes: `Alocado do Estoque TI (${notesParts.join(' | ')})`
           });
 
-          await logHistory(
-            'Retirada Estoque TI',
-            targetSetor,
-            targetPos,
-            'PA Vaga / Sem Máquina',
-            `${stockItem.pc_marca} (vindo de ${stockItem.posicao})`,
-            analyst,
-            ticket
-          );
+          if (pcStockItem && monStockItem && !sameStockRow) {
+            if (isMonitorOnlyStock(monStockItem)) {
+              await persistDelete(monStockItem.id);
+            } else {
+              await persistUpdate(monStockItem.id, { monitor_marca: 'Sem Monitor' });
+            }
+          }
         }
+
+        // Devolver equipamento(s) antigo(s) para o Estoque TI se marcado
+        let returnOffset = 0;
+        if (returnOld && pcStockItem && hadOldPc) {
+          await persistCreate({
+            area: 'Estoque',
+            setor: 'Estoque TI',
+            posicao: getNextStockCode(returnOffset++),
+            pc_marca: oldPc,
+            monitor_marca: 'Sem Monitor',
+            numero_serie: oldSn,
+            mac_address: oldMac,
+            lote: 'Retorno PA',
+            tipo: 'Estoque',
+            status: 'Em Estoque',
+            observacoes: `PC retornado de ${targetSetor} • ${targetPos}`
+          });
+        }
+        if (returnOld && monStockItem && hadOldMon) {
+          await persistCreate({
+            area: 'Estoque',
+            setor: 'Estoque TI',
+            posicao: getNextStockCode(returnOffset++),
+            pc_marca: 'Sem PC',
+            monitor_marca: oldMon,
+            numero_serie: '',
+            mac_address: '',
+            lote: 'Retorno PA',
+            tipo: 'Estoque',
+            status: 'Em Estoque',
+            observacoes: `Monitor retornado de ${targetSetor} • ${targetPos}`
+          });
+        }
+
+        await logHistory(
+          'Retirada Estoque TI',
+          targetSetor,
+          targetPos,
+          `${oldPc} / ${oldMon}`,
+          `${newPc} / ${newMon} (${notesParts.join(' + ')})`,
+          analyst,
+          ticket
+        );
 
         splitRecords();
         refreshAllUI();
         closePullStockModalFn();
-        showToast(`${stockItem.pc_marca} (${stockItem.posicao}) alocado em ${targetSetor} • ${targetPos}!`, 'success', 'Estoque Conectado');
+        showToast(`${newPc} / ${newMon} alocado(s) em ${targetSetor} • ${targetPos}!`, 'success', 'Estoque Conectado');
       } catch (err) {
         showToast(`Erro ao puxar do estoque: ${err.message}`, 'error');
       }
