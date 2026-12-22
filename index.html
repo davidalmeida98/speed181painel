@@ -3859,6 +3859,53 @@ Regras obrigatórias:
           continue;
         }
 
+        // -1. Bulk DELETE intent (e.g. "remover todos os monitores do estoque", "excluir monitores positivo lote vivo")
+        if (/\b(?:remover|remove|excluir|exclui|apagar|apaga|deletar|deleta|tirar|tira|limpar|zerar)\b/i.test(line)) {
+          const wantsMonitorOnly = /\bmonitor(?:es)?\b/i.test(line) && !/\b(?:pc|cpu|desktop|computador(?:es)?|m[aá]quina)\b/i.test(line);
+          const wantsDesktopOnly = /\b(?:pc|cpu|desktop|computador(?:es)?|m[aá]quina)\b/i.test(line) && !/\bmonitor(?:es)?\b/i.test(line);
+          const detectedLoteDel = extractLoteFromLine(line).toLowerCase();
+          const mBrandDel = line.match(/\b(byte\s*os|byteos|cmtech|positivo|lenovo|dell|philips|hp|lg|samsung|aoc)\b/i);
+          const brandDel = mBrandDel ? mBrandDel[1].toLowerCase().replace(/\s+/g, '') : '';
+          const mQtyDel = line.match(/\b(\d{1,4})\b/);
+          const maxQtyDel = (/\btod[oa]s?\b|\btudo\b/i.test(line) || !mQtyDel) ? Infinity : parseInt(mQtyDel[1], 10);
+
+          let matched = stockItems.filter(s => {
+            const isMonStock = normalizePcBrandGroup(s.pc_marca) === null && s.monitor_marca && !/sem monitor/i.test(s.monitor_marca);
+            if (wantsMonitorOnly && !isMonStock) return false;
+            if (wantsDesktopOnly && isMonStock) return false;
+            if (detectedLoteDel && !String(s.lote || '').toLowerCase().includes(detectedLoteDel.replace(/^lote\s+/i, ''))) return false;
+            if (brandDel) {
+              const hayBrand = `${s.pc_marca || ''} ${s.monitor_marca || ''}`.toLowerCase().replace(/\s+/g, '');
+              if (!hayBrand.includes(brandDel)) return false;
+            }
+            return true;
+          });
+
+          if (matched.length > maxQtyDel) {
+            matched = matched.slice(0, maxQtyDel);
+          }
+
+          matched.forEach(item => {
+            results.push({
+              opType: 'delete',
+              existingId: item.id,
+              beforeText: `${item.pc_marca || 'Sem PC'} / ${item.monitor_marca || 'Sem Monitor'}`,
+              area: item.area || 'Estoque',
+              setor: item.setor || 'Estoque TI',
+              posicao: item.posicao,
+              pc_marca: item.pc_marca || 'Sem PC',
+              monitor_marca: item.monitor_marca || 'Sem Monitor',
+              numero_serie: item.numero_serie || '',
+              mac_address: item.mac_address || '',
+              lote: item.lote || 'Estoque',
+              tipo: item.tipo || 'Estoque',
+              status: item.status || 'Em Estoque',
+              observacoes: 'Remoção em lote via IA'
+            });
+          });
+          continue;
+        }
+
         // 0. Headset intent
         if (defaultTarget === 'Headsets' || /\b(?:headset|fone|fono|auricular|ths\s*55|chs\s*40|felitron|plantronics|jabra|intelbras|topuse|phonetech)\b/i.test(line)) {
           const mCall = line.match(/call\s*(\d+)/i);
@@ -4019,12 +4066,14 @@ Regras obrigatórias:
       const updates = rows.filter(r => r.opType === 'update').length;
       const stocks = rows.filter(r => r.opType === 'stock').length;
       const news = rows.filter(r => r.opType === 'new').length;
+      const deletes = rows.filter(r => r.opType === 'delete').length;
       const hsCount = rows.filter(r => r.opType === 'headset_new' || r.opType === 'headset_update').length;
-      summary.textContent = `${rows.length} ações prontas • ${hsCount} headsets • ${updates} substituições • ${stocks} novos no Estoque • ${news} novos postos`;
+      summary.textContent = `${rows.length} ações prontas • ${deletes ? `${deletes} exclusões • ` : ''}${hsCount} headsets • ${updates} substituições • ${stocks} novos no Estoque • ${news} novos postos`;
 
       body.innerHTML = rows.map((r, idx) => {
         let badge = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">+ Novo Posto</span>';
-        if (r.opType === 'stock') badge = '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">+ Estoque TI</span>';
+        if (r.opType === 'delete') badge = '<span class="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold">🗑️ Excluir</span>';
+        else if (r.opType === 'stock') badge = '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">+ Estoque TI</span>';
         else if (r.opType === 'update') badge = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Atualizar PA</span>';
         else if (r.opType === 'headset_new') badge = '<span class="px-2 py-0.5 rounded bg-violet-500/25 text-violet-200 font-bold">🎧 + Headset</span>';
         else if (r.opType === 'headset_update') badge = '<span class="px-2 py-0.5 rounded bg-violet-500/25 text-amber-200 font-bold">🎧 Atualizar Headset</span>';
@@ -4038,7 +4087,7 @@ Regras obrigatórias:
             <td class="p-3 font-bold text-white whitespace-nowrap">${escapeHTML(r.setor)} • ${escapeHTML(decodeHeadsetPos(r.posicao))}</td>
             <td class="p-3">
               ${showBefore ? `<span class="text-zinc-500 line-through mr-1.5">${escapeHTML(r.beforeText)}</span> → ` : ''}
-              <span class="${isHs ? 'text-violet-300' : 'text-emerald-300'} font-bold">${escapeHTML(r.pc_marca)} / ${escapeHTML(r.monitor_marca)}</span>
+              <span class="${r.opType === 'delete' ? 'text-rose-300 line-through' : (isHs ? 'text-violet-300' : 'text-emerald-300')} font-bold">${escapeHTML(r.pc_marca)} / ${escapeHTML(r.monitor_marca)}</span>
             </td>
             <td class="p-3 text-zinc-400 font-mono text-[11px]">${isHs ? `${escapeHTML(r.status)} • ${escapeHTML(r.lote)} • ${escapeHTML(r.numero_serie || 's/ patrim.')}` : `${escapeHTML(r.numero_serie || '—')} • ${escapeHTML(r.mac_address || '—')} • ${escapeHTML(r.lote)}`}</td>
           </tr>
@@ -5151,8 +5200,13 @@ Regras obrigatórias:
 
       const toInsert = [];
       const toUpdate = [];
+      const toDelete = [];
 
       for (const r of uniqueRows) {
+        if (r.opType === 'delete' && r.existingId) {
+          toDelete.push(r.existingId);
+          continue;
+        }
         const payload = {
           area: r.area,
           setor: r.setor,
@@ -5182,7 +5236,45 @@ Regras obrigatórias:
       let done = 0;
       let created = 0;
       let updated = 0;
+      let deleted = 0;
       let failed = 0;
+
+      // 1.5. Fast bulk deletes in chunks of 40
+      const DELETE_CHUNK = 40;
+      for (let i = 0; i < toDelete.length; i += DELETE_CHUNK) {
+        const chunkIds = toDelete.slice(i, i + DELETE_CHUNK);
+        if (isCloudConnected) {
+          try {
+            const idList = chunkIds.map(id => encodeURIComponent(id)).join(',');
+            await sbFetch(`${TABLE_ASSETS}?id=in.(${idList})`, { method: 'DELETE' });
+            const idSet = new Set(chunkIds.map(String));
+            allRecords = allRecords.filter(rec => !idSet.has(String(rec.id)));
+            deleted += chunkIds.length;
+            done += chunkIds.length;
+          } catch (_) {
+            for (const id of chunkIds) {
+              try {
+                await persistDelete(id);
+                deleted++;
+              } catch (singleErr) {
+                failed++;
+              }
+              done++;
+            }
+          }
+        } else {
+          for (const id of chunkIds) {
+            await persistDelete(id);
+            deleted++;
+            done++;
+          }
+        }
+
+        updateBatchModal({
+          sub: `Excluindo itens selecionados (${Math.min(done, total)} de ${total})...`,
+          done, total, created, updated: updated + deleted, failed, finished: false
+        });
+      }
 
       // 2. Fast bulk inserts in chunks of 35 (much faster than 1-by-1 and shows live progress)
       const CHUNK_SIZE = 35;
@@ -5251,16 +5343,16 @@ Regras obrigatórias:
       }
 
       // 4. Single consolidated history log for the whole batch (prevents 187 extra HTTP calls)
-      if (created + updated > 0) {
+      if (created + updated + deleted > 0) {
         await logHistory(
-          'Importação em Lote IA',
+          deleted > 0 && created === 0 && updated === 0 ? 'Exclusão em Lote IA' : 'Importação em Lote IA',
           'SPEED 181',
-          `${created + updated} itens`,
+          `${created + updated + deleted} itens`,
           'Lote anterior',
-          `${created} novos • ${updated} atualizados`,
+          `${created} novos • ${updated} atualizados${deleted ? ` • ${deleted} excluídos` : ''}`,
           analyst,
           ticket,
-          failed > 0 ? `${failed} conflito(s) ignorado(s)` : 'Importação concluída sem falhas'
+          failed > 0 ? `${failed} conflito(s) ignorado(s)` : 'Operação concluída sem falhas'
         );
       }
 
@@ -5270,9 +5362,9 @@ Regras obrigatórias:
       refreshAllUI();
 
       updateBatchModal({
-        title: failed > 0 ? 'Importação Concluída com Avisos' : 'Importação Concluída!',
-        sub: `${created} cadastrado(s) • ${updated} atualizado(s) • Painel atualizado automaticamente.`,
-        done: total, total, created, updated, failed, finished: true
+        title: failed > 0 ? 'Operação Concluída com Avisos' : 'Operação Concluída!',
+        sub: `${created} cadastrado(s) • ${updated} atualizado(s)${deleted ? ` • ${deleted} excluído(s)` : ''} • Painel atualizado automaticamente.`,
+        done: total, total, created, updated: updated + deleted, failed, finished: true
       });
 
       btn.disabled = false;
