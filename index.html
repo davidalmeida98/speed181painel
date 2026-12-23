@@ -133,6 +133,80 @@
       animation: toastTimer 4s linear forwards;
     }
 
+    /* ==================== DISCREET INFINITE CLICKER WIDGET ==================== */
+    #clickerWidget {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 65;
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: rgba(24, 24, 27, 0.9);
+      border: 1px solid rgba(63, 63, 70, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: width 0.25s ease, height 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+      opacity: 0.78;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+    #clickerWidget:hover {
+      width: 262px;
+      height: 328px;
+      opacity: 1;
+      justify-content: flex-start;
+      padding: 12px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8);
+      border-color: rgba(200, 62, 59, 0.6);
+    }
+    #clickerMini {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: opacity 0.15s ease;
+    }
+    #clickerWidget:hover #clickerMini {
+      display: none;
+    }
+    #clickerExpanded {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #clickerWidget:hover #clickerExpanded {
+      display: flex;
+    }
+    #clickerMainBtn {
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.15s ease;
+    }
+    #clickerMainBtn:active {
+      transform: scale(0.93);
+    }
+    .click-float-num {
+      position: absolute;
+      pointer-events: none;
+      font-size: 12px;
+      font-weight: 900;
+      color: #FDE047;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      animation: clickFloatUp 0.65s ease-out forwards;
+    }
+    @keyframes clickFloatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(1.18); }
+    }
+
     /* Print / PDF Rules */
     #printReportArea { display: none; }
     @media print {
@@ -143,7 +217,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      #appShell, #toastContainer, #assetModal, #headsetModal, #noteEditModal, #deleteModal, #allocModal, #pullStockModal, #pdfOptionsModal, #supabaseConfigModal, #batchProgressModal {
+      #appShell, #toastContainer, #clickerWidget, #assetModal, #headsetModal, #noteEditModal, #deleteModal, #allocModal, #pullStockModal, #pdfOptionsModal, #supabaseConfigModal, #batchProgressModal {
         display: none !important;
       }
       #printReportArea {
@@ -548,11 +622,27 @@
           </select>
         </div>
 
+        <!-- Inventory Bulk Selection Bar -->
+        <div id="inventoryBulkBar" class="hidden px-4 py-3 rounded-2xl bg-rose-950/45 border border-rose-500/40 flex flex-wrap items-center justify-between gap-2">
+          <span id="inventorySelectedCount" class="text-xs font-extrabold text-rose-200">0 PA(s) selecionada(s)</span>
+          <div class="flex items-center gap-2">
+            <button id="btnBulkDeleteInv" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer">
+              🗑️ Excluir Selecionadas
+            </button>
+            <button id="btnClearInvSelection" type="button" class="px-3 py-1.5 rounded-lg bg-[#27272A] hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer">
+              Limpar seleção
+            </button>
+          </div>
+        </div>
+
         <div class="rounded-2xl bg-[#18181B] border border-[#27272A] overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-[#141417] border-b border-[#27272A] text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                  <th class="px-3 py-3.5 w-10 text-center whitespace-nowrap">
+                    <input id="chkInvAll" type="checkbox" class="accent-rose-500 w-4 h-4 cursor-pointer" title="Selecionar todas as PAs desta página" />
+                  </th>
                   <th class="px-4 py-3.5 whitespace-nowrap">Setor / PA</th>
                   <th class="px-4 py-3.5 whitespace-nowrap">Ações</th>
                   <th class="px-4 py-3.5 whitespace-nowrap">Marca PC</th>
@@ -705,7 +795,18 @@
         <!-- Stock Live Counter & Brand Pills -->
         <div class="px-4 py-3 rounded-2xl bg-[#18181B] border border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div id="stockFilterSummary" class="text-xs font-extrabold text-white">Exibindo 0 de 0 equipamentos no Estoque TI</div>
-          <div id="stockBrandPills" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="stockBulkBar" class="hidden flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-950/50 border border-rose-500/40">
+              <span id="stockSelectedCount" class="text-xs font-extrabold text-rose-200">0 selecionado(s)</span>
+              <button id="btnBulkDeleteStock" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold cursor-pointer">
+                🗑️ Excluir Selecionados
+              </button>
+              <button id="btnClearStockSelection" type="button" class="px-2 py-1 rounded-lg bg-[#27272A] hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer">
+                Limpar
+              </button>
+            </div>
+            <div id="stockBrandPills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
         </div>
 
         <div class="rounded-2xl bg-[#18181B] border border-[#27272A] overflow-hidden">
@@ -713,6 +814,9 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-[#141417] border-b border-[#27272A] text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                  <th class="px-3 py-3.5 w-10 text-center whitespace-nowrap">
+                    <input id="chkStockAll" type="checkbox" class="accent-rose-500 w-4 h-4 cursor-pointer" title="Selecionar todos os visíveis" />
+                  </th>
                   <th class="px-3 py-3.5 w-12 text-center whitespace-nowrap">#</th>
                   <th class="px-4 py-3.5 whitespace-nowrap">Código / Lote</th>
                   <th class="px-4 py-3.5 whitespace-nowrap">Ações</th>
@@ -1256,11 +1360,13 @@
             <label for="pullStockPcSelect" class="block text-sky-300 font-extrabold mb-1">💻 1. PC / Desktop do Estoque</label>
             <select id="pullStockPcSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#111113] border border-sky-500/40 text-zinc-100 font-mono text-xs focus:outline-none focus:border-sky-400"></select>
             <p id="pullStockPcCount" class="text-[11px] text-zinc-400 mt-1"></p>
+            <input id="pullPcSerialInput" type="text" placeholder="Número de Série (S/N) do PC que está saindo" class="mt-2 w-full px-3 py-2 rounded-xl bg-[#111113] border border-sky-500/30 text-zinc-100 font-mono text-xs focus:outline-none focus:border-sky-400" />
           </div>
           <div>
             <label for="pullStockMonitorSelect" class="block text-emerald-300 font-extrabold mb-1">🖥️ 2. Monitor do Estoque</label>
             <select id="pullStockMonitorSelect" class="w-full px-3 py-2.5 rounded-xl bg-[#111113] border border-emerald-500/40 text-zinc-100 font-mono text-xs focus:outline-none focus:border-emerald-400"></select>
             <p id="pullStockMonCount" class="text-[11px] text-zinc-400 mt-1"></p>
+            <input id="pullMonSerialInput" type="text" placeholder="S/N ou Patrimônio do Monitor (opcional)" class="mt-2 w-full px-3 py-2 rounded-xl bg-[#111113] border border-emerald-500/30 text-zinc-100 font-mono text-xs focus:outline-none focus:border-emerald-400" />
           </div>
         </div>
 
@@ -1451,7 +1557,13 @@
 
     function formatSectorWithOp(sector) {
       const s = String(sector || '').trim();
+      if (/^supervisor\s+home\s+office$/i.test(s)) return 'Sala dos Supervisores';
       return CALL_OPERATIONS[s] ? `${s} — ${CALL_OPERATIONS[s]}` : s;
+    }
+
+    function formatSectorDisplay(sector) {
+      const s = String(sector || '').trim();
+      return /^supervisor\s+home\s+office$/i.test(s) ? 'Sala dos Supervisores' : s;
     }
 
     function getSupabaseCreds() {
@@ -1475,6 +1587,8 @@
     const PAGE_SIZE = 25;
     let pendingDeleteId = null;
     let pendingImportRows = [];
+    let selectedInventoryIds = new Set();
+    let selectedStockIds = new Set();
     let activeDashboardOp = '';
     let showOnlyMissingPAs = false;
     let activeNoteFolder = 'Todas';
@@ -1570,9 +1684,9 @@
         const el = document.getElementById(id);
         if (el) el.innerHTML = '<div class="skeleton-shimmer h-8 w-20 mt-1"></div>';
       });
-      renderTableSkeleton('inventoryTableBody', 7, 7);
+      renderTableSkeleton('inventoryTableBody', 8, 7);
       renderTableSkeleton('headsetsTableBody', 7, 7);
-      renderTableSkeleton('stockTableBody', 7, 5);
+      renderTableSkeleton('stockTableBody', 8, 5);
       renderTableSkeleton('historyTableBody', 5, 5);
     }
 
@@ -2768,16 +2882,22 @@
 
       const tbody = document.getElementById('inventoryTableBody');
       if (!pageItems.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhuma máquina encontrada com os filtros atuais.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhuma máquina encontrada com os filtros atuais.</td></tr>`;
       } else {
         tbody.innerHTML = pageItems.map(a => {
           const op = CALL_OPERATIONS[a.setor];
           const isMissingPc = normalizePcBrandGroup(a.pc_marca) === null;
+          const isChecked = !a.isVirtualGap && selectedInventoryIds.has(String(a.id));
           return `
-            <tr class="${a.isVirtualGap ? 'bg-amber-950/15 hover:bg-amber-950/25' : 'hover:bg-[#1E1E24]'} transition">
+            <tr class="${isChecked ? 'bg-rose-950/20 hover:bg-rose-950/30' : (a.isVirtualGap ? 'bg-amber-950/15 hover:bg-amber-950/25' : 'hover:bg-[#1E1E24]')} transition">
+              <td class="px-3 py-3 text-center whitespace-nowrap">
+                ${a.isVirtualGap
+                  ? `<span class="text-zinc-600 text-[10px]" title="PA vaga (não salva no banco)">—</span>`
+                  : `<input type="checkbox" class="chk-inv-row accent-rose-500 w-4 h-4 cursor-pointer" data-id="${escapeHTML(a.id)}" ${isChecked ? 'checked' : ''} />`}
+              </td>
               <td class="px-4 py-3 whitespace-nowrap">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-extrabold text-white">${escapeHTML(a.setor)}</span>
+                  <span class="font-extrabold text-white">${escapeHTML(formatSectorDisplay(a.setor))}</span>
                   <span class="text-[#C83E3B] font-black">• ${escapeHTML(a.posicao)}</span>
                   ${op ? `<span class="px-1.5 py-0.5 rounded bg-[#C83E3B]/15 border border-[#C83E3B]/35 text-[10px] font-bold text-[#ff8f8d]">${escapeHTML(op)}</span>` : ''}
                   ${a.isVirtualGap ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[10px] font-extrabold text-amber-300">PA Vaga</span>` : ''}
@@ -2812,10 +2932,31 @@
         }).join('');
       }
 
+      updateInventoryBulkBar(pageItems);
+
       document.getElementById('inventoryPaginationInfo').textContent = `Mostrando ${pageItems.length} de ${filtered.length} registros`;
       document.getElementById('currentPageLabel').textContent = `${currentPage} / ${totalPages}`;
       document.getElementById('btnPrevPage').disabled = currentPage <= 1;
       document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+    }
+
+    function updateInventoryBulkBar(pageItems = []) {
+      const validIds = new Set(assets.map(a => String(a.id)));
+      selectedInventoryIds.forEach(id => { if (!validIds.has(id)) selectedInventoryIds.delete(id); });
+
+      const bar = document.getElementById('inventoryBulkBar');
+      const countEl = document.getElementById('inventorySelectedCount');
+      const chkAll = document.getElementById('chkInvAll');
+
+      if (bar && countEl) {
+        countEl.textContent = `${selectedInventoryIds.size} PA(s) selecionada(s)`;
+        bar.classList.toggle('hidden', selectedInventoryIds.size === 0);
+      }
+      if (chkAll) {
+        const selectableOnPage = pageItems.filter(a => !a.isVirtualGap);
+        const allSelected = selectableOnPage.length > 0 && selectableOnPage.every(a => selectedInventoryIds.has(String(a.id)));
+        chkAll.checked = allSelected;
+      }
     }
 
     // ==================== HEADSETS TAB (PAs + ADMINISTRATIVO) ====================
@@ -2827,7 +2968,7 @@
       const sectors = [...new Set([
         ...assets.map(a => a.setor),
         ...headsets.map(h => h.setor)
-      ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
 
       sel.innerHTML = '<option value="">Todos os Setores</option>' + sectors.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(formatSectorWithOp(s))}</option>`).join('');
       if (sectors.includes(current)) sel.value = current;
@@ -3144,12 +3285,18 @@
 
       const tbody = document.getElementById('stockTableBody');
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhum item encontrado no Estoque TI.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhum item encontrado no Estoque TI.</td></tr>`;
+        updateStockBulkBar(filtered);
         return;
       }
 
-      tbody.innerHTML = filtered.map((s, idx) => `
-        <tr class="hover:bg-[#1E1E24] transition">
+      tbody.innerHTML = filtered.map((s, idx) => {
+        const isChecked = selectedStockIds.has(String(s.id));
+        return `
+        <tr class="${isChecked ? 'bg-rose-950/20 hover:bg-rose-950/30' : 'hover:bg-[#1E1E24]'} transition">
+          <td class="px-3 py-3 text-center whitespace-nowrap">
+            <input type="checkbox" class="chk-stock-row accent-rose-500 w-4 h-4 cursor-pointer" data-id="${escapeHTML(s.id)}" ${isChecked ? 'checked' : ''} />
+          </td>
           <td class="px-3 py-3 text-center font-mono text-xs font-extrabold text-zinc-400 whitespace-nowrap">${idx + 1}</td>
           <td class="px-4 py-3 whitespace-nowrap">
             <div class="font-extrabold text-sky-300">${escapeHTML(s.posicao)}</div>
@@ -3172,15 +3319,37 @@
           </td>
           <td class="px-4 py-3 text-xs text-zinc-400">${escapeHTML(s.observacoes || '—')}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+      updateStockBulkBar(filtered);
+    }
+
+    function updateStockBulkBar(visibleItems = []) {
+      // Remove stale ids that are no longer in stockItems
+      const validIds = new Set(stockItems.map(s => String(s.id)));
+      selectedStockIds.forEach(id => { if (!validIds.has(id)) selectedStockIds.delete(id); });
+
+      const bar = document.getElementById('stockBulkBar');
+      const countEl = document.getElementById('stockSelectedCount');
+      const chkAll = document.getElementById('chkStockAll');
+
+      if (bar && countEl) {
+        countEl.textContent = `${selectedStockIds.size} selecionado(s)`;
+        bar.classList.toggle('hidden', selectedStockIds.size === 0);
+      }
+      if (chkAll) {
+        const allVisibleSelected = visibleItems.length > 0 && visibleItems.every(s => selectedStockIds.has(String(s.id)));
+        chkAll.checked = allVisibleSelected;
+      }
     }
 
     // ==================== HISTORY TABLE ====================
     function renderHistoryTable() {
       updateHistoryTableBanner();
       const tbody = document.getElementById('historyTableBody');
+      if (!tbody) return;
       if (!historyLogs.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhuma movimentação encontrada na tabela <span class="font-mono text-zinc-300">${escapeHTML(activeHistoryTable)}</span>. Se sua tabela no Supabase tiver outro nome, digite acima e clique em "Conectar Tabela".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-10 text-center text-xs text-zinc-500">Nenhuma movimentação registrada ainda.</td></tr>`;
         return;
       }
       tbody.innerHTML = historyLogs.map(h => {
@@ -3189,7 +3358,7 @@
           <tr class="hover:bg-[#1E1E24]">
             <td class="px-4 py-3 text-zinc-400 whitespace-nowrap">${escapeHTML(dt)}</td>
             <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold">${escapeHTML(h.acao || 'Edição')}</span></td>
-            <td class="px-4 py-3 font-bold text-white whitespace-nowrap">${escapeHTML(formatSectorWithOp(h.setor))}${h.posicao ? ` • ${escapeHTML(decodeHeadsetPos(h.posicao))}` : ''}</td>
+            <td class="px-4 py-3 font-bold text-white whitespace-nowrap">${escapeHTML(formatSectorWithOp(h.setor))}${h.posicao ? ` • ${escapeHTML(h.posicao)}` : ''}</td>
             <td class="px-4 py-3 text-zinc-300">
               <div>${escapeHTML(h.antes || '—')} → <span class="text-emerald-300 font-semibold">${escapeHTML(h.depois || '—')}</span></div>
               ${h.motivo ? `<div class="text-[11px] text-zinc-500 mt-0.5">Obs: ${escapeHTML(h.motivo)}</div>` : ''}
@@ -3247,7 +3416,7 @@
       const rec = notes.find(n => String(n.id) === String(id));
       if (!rec) return;
       document.getElementById('importRawText').value = rec.observacoes || '';
-      document.getElementById('importAnalyst').value = rec.setor || 'Equipe TI';
+      document.getElementById('importAnalyst').value = `${rec.setor || 'Equipe'} (TI)`;
       switchTab('import');
       showToast('Anotação enviada para o Assistente! Clique em "Analisar Comando".', 'info');
     };
@@ -3273,6 +3442,7 @@
       const folders = getNoteFolders();
       const foldersBar = document.getElementById('noteFoldersBar');
       const datalist = document.getElementById('techFolderSuggestions');
+      if (!foldersBar) return;
 
       if (datalist) {
         datalist.innerHTML = folders.map(([name]) => `<option value="${escapeHTML(name)}"></option>`).join('');
@@ -3312,11 +3482,12 @@
         });
 
       const grid = document.getElementById('notesGrid');
+      if (!grid) return;
       if (!filtered.length) {
         grid.innerHTML = `
           <div class="col-span-full p-10 rounded-2xl bg-[#18181B] border border-dashed border-[#27272A] text-center">
             <p class="text-sm font-bold text-zinc-300">Nenhuma anotação nesta pasta ainda</p>
-            <p class="text-xs text-zinc-500 mt-1">Preencha o nome do técnico acima e salve a primeira anotação de campo!</p>
+            <p class="text-xs text-zinc-500 mt-1">Preencha o nome do técnico acima e salve uma nova anotação!</p>
           </div>
         `;
         return;
@@ -3373,8 +3544,8 @@
       headsets: ['Mapeamento de Headsets', 'Controle de headsets nas PAs da Operação e setores Administrativos'],
       stock: ['Estoque TI', 'Equipamentos reserva prontos para alocação imediata nas PAs'],
       import: ['Importar com IA ✨', 'Automação de mapeamento de PAs, Estoque TI e Headsets'],
-      notes: ['Anotações da Equipe (Keep TI)', 'Bloco de notas por pasta de técnico sincronizado na nuvem'],
-      history: ['Histórico de Trocas', 'Registro de auditoria de todas as movimentações no banco']
+      notes: ['Anotações da Equipe (Keep TI)', 'Bloco de notas por pasta de técnico sincronizado no Supabase'],
+      history: ['Histórico de Trocas', 'Registro de auditoria de todas as movimentações no inventário']
     };
 
     function closeMobileSidebar() {
@@ -3412,20 +3583,20 @@
           ? 'stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-sky-500 text-zinc-950 border-sky-400'
           : 'stock-mode-btn py-2 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-[#111113] text-zinc-300 border-[#27272A] hover:bg-[#27272A]';
       });
-      const pcInput = document.getElementById('fieldPc');
-      const monInput = document.getElementById('fieldMonitor');
+      const pcInp = document.getElementById('fieldPc');
+      const monInp = document.getElementById('fieldMonitor');
       if (mode === 'monitor') {
-        pcInput.value = 'Sem PC';
-        if (monInput.value === 'Sem Monitor') monInput.value = '';
-        monInput.focus();
+        pcInp.value = 'Sem PC';
+        if (/^sem monitor$/i.test(monInp.value.trim())) monInp.value = '';
+        monInp.focus();
       } else if (mode === 'pc') {
-        if (pcInput.value === 'Sem PC') pcInput.value = '';
-        monInput.value = 'Sem Monitor';
-        pcInput.focus();
+        if (/^sem pc$/i.test(pcInp.value.trim())) pcInp.value = '';
+        monInp.value = 'Sem Monitor';
+        pcInp.focus();
       } else {
-        if (pcInput.value === 'Sem PC') pcInput.value = '';
-        if (monInput.value === 'Sem Monitor') monInput.value = '';
-        pcInput.focus();
+        if (/^sem pc$/i.test(pcInp.value.trim())) pcInp.value = '';
+        if (/^sem monitor$/i.test(monInp.value.trim())) monInp.value = '';
+        pcInp.focus();
       }
     }
 
@@ -3624,6 +3795,8 @@
       document.getElementById('pullStockSearchInput').value = '';
       document.getElementById('pullStockPcSelect').value = '';
       document.getElementById('pullStockMonitorSelect').value = '';
+      document.getElementById('pullPcSerialInput').value = '';
+      document.getElementById('pullMonSerialInput').value = '';
       document.getElementById('pullTicket').value = '';
       populatePullStockOptions();
 
@@ -4756,6 +4929,62 @@ Regras obrigatórias:
       currentPage++; renderInventoryTable();
     });
 
+    // Inventory Bulk Selection Events
+    document.getElementById('chkInvAll').addEventListener('change', (e) => {
+      document.querySelectorAll('.chk-inv-row').forEach(chk => {
+        const id = String(chk.dataset.id);
+        chk.checked = e.target.checked;
+        if (e.target.checked) selectedInventoryIds.add(id);
+        else selectedInventoryIds.delete(id);
+      });
+      renderInventoryTable();
+    });
+
+    document.getElementById('inventoryTableBody').addEventListener('change', (e) => {
+      if (!e.target.classList.contains('chk-inv-row')) return;
+      const id = String(e.target.dataset.id);
+      if (e.target.checked) selectedInventoryIds.add(id);
+      else selectedInventoryIds.delete(id);
+      renderInventoryTable();
+    });
+
+    document.getElementById('btnClearInvSelection').addEventListener('click', () => {
+      selectedInventoryIds.clear();
+      renderInventoryTable();
+    });
+
+    document.getElementById('btnBulkDeleteInv').addEventListener('click', async () => {
+      const ids = [...selectedInventoryIds];
+      if (!ids.length) return;
+      const btn = document.getElementById('btnBulkDeleteInv');
+      btn.disabled = true;
+      btn.textContent = '⏳ Excluindo...';
+
+      try {
+        const CHUNK = 40;
+        for (let i = 0; i < ids.length; i += CHUNK) {
+          const chunk = ids.slice(i, i + CHUNK);
+          if (isCloudConnected) {
+            const idList = chunk.map(id => encodeURIComponent(id)).join(',');
+            await sbFetch(`${TABLE_ASSETS}?id=in.(${idList})`, { method: 'DELETE' });
+          }
+          const idSet = new Set(chunk.map(String));
+          allRecords = allRecords.filter(r => !idSet.has(String(r.id)));
+        }
+        await logHistory('Exclusão Selecionada', 'Inventário & PAs', `${ids.length} PAs`, 'Postos ativos', 'Removidos via seleção múltipla', 'David (TI)');
+        selectedInventoryIds.clear();
+        saveLocalCache();
+        splitRecords();
+        refreshAllUI();
+        showToast(`${ids.length} PA(s) excluída(s) com sucesso!`, 'info');
+      } catch (err) {
+        showToast(`Erro ao excluir PAs selecionadas: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🗑️ Excluir Selecionadas';
+      }
+    });
+
     // Stock Filters
     document.getElementById('stockSearch').addEventListener('input', renderStockTable);
     document.getElementById('stockBrandFilter').addEventListener('change', renderStockTable);
@@ -5020,6 +5249,8 @@ Regras obrigatórias:
 
       const pcStockItem = selectedPcId ? stockItems.find(s => String(s.id) === String(selectedPcId)) : null;
       const monStockItem = selectedMonId ? stockItems.find(s => String(s.id) === String(selectedMonId)) : null;
+      const typedPcSn = (document.getElementById('pullPcSerialInput')?.value || '').trim().toUpperCase();
+      const typedMonSn = (document.getElementById('pullMonSerialInput')?.value || '').trim().toUpperCase();
 
       const existingId = document.getElementById('pullTargetExistingId').value;
       const targetArea = document.getElementById('pullTargetArea').value || 'Operação';
@@ -5039,13 +5270,13 @@ Regras obrigatórias:
         const hadOldMon = existingTarget && Boolean(oldMon && !/sem monitor/i.test(oldMon));
 
         const newPc = pcStockItem ? pcStockItem.pc_marca : oldPc;
-        const newSn = pcStockItem ? (pcStockItem.numero_serie || '') : oldSn;
+        const newSn = typedPcSn || (pcStockItem ? (pcStockItem.numero_serie || '') : oldSn);
         const newMac = pcStockItem ? (pcStockItem.mac_address || '') : oldMac;
         const newMon = monStockItem ? monStockItem.monitor_marca : oldMon;
 
         const notesParts = [];
-        if (pcStockItem) notesParts.push(`PC: ${pcStockItem.posicao}`);
-        if (monStockItem) notesParts.push(`Mon: ${monStockItem.posicao}`);
+        if (pcStockItem) notesParts.push(`PC: ${pcStockItem.posicao}${typedPcSn ? ` (S/N: ${typedPcSn})` : ''}`);
+        if (monStockItem) notesParts.push(`Mon: ${monStockItem.posicao}${typedMonSn ? ` (S/N: ${typedMonSn})` : ''}`);
 
         const sameStockRow = pcStockItem && monStockItem && String(pcStockItem.id) === String(monStockItem.id);
 
@@ -5055,8 +5286,9 @@ Regras obrigatórias:
             monitor_marca: newMon,
             numero_serie: newSn,
             mac_address: newMac,
+            lote: 'Alocado Estoque',
             status: 'Mapeado',
-            observacoes: `Retirado do Estoque (${notesParts.join(' | ')})`
+            observacoes: `Alocado do Estoque TI (${notesParts.join(' | ')})`
           });
 
           if (sameStockRow) {
@@ -5147,6 +5379,75 @@ Regras obrigatórias:
       } catch (err) {
         showToast(`Erro ao puxar do estoque: ${err.message}`, 'error');
       }
+    });
+
+    // Stock Filters & Bulk Selection
+    document.getElementById('stockSearch').addEventListener('input', renderStockTable);
+    document.getElementById('stockBrandFilter').addEventListener('change', renderStockTable);
+
+    document.getElementById('chkStockAll').addEventListener('change', (e) => {
+      document.querySelectorAll('.chk-stock-row').forEach(chk => {
+        const id = String(chk.dataset.id);
+        chk.checked = e.target.checked;
+        if (e.target.checked) selectedStockIds.add(id);
+        else selectedStockIds.delete(id);
+      });
+      renderStockTable();
+    });
+
+    document.getElementById('stockTableBody').addEventListener('change', (e) => {
+      if (!e.target.classList.contains('chk-stock-row')) return;
+      const id = String(e.target.dataset.id);
+      if (e.target.checked) selectedStockIds.add(id);
+      else selectedStockIds.delete(id);
+      renderStockTable();
+    });
+
+    document.getElementById('btnClearStockSelection').addEventListener('click', () => {
+      selectedStockIds.clear();
+      renderStockTable();
+    });
+
+    document.getElementById('btnBulkDeleteStock').addEventListener('click', async () => {
+      const ids = [...selectedStockIds];
+      if (!ids.length) return;
+      const btn = document.getElementById('btnBulkDeleteStock');
+      btn.disabled = true;
+      btn.textContent = '⏳ Excluindo...';
+
+      try {
+        const CHUNK = 40;
+        for (let i = 0; i < ids.length; i += CHUNK) {
+          const chunk = ids.slice(i, i + CHUNK);
+          if (isCloudConnected) {
+            const idList = chunk.map(id => encodeURIComponent(id)).join(',');
+            await sbFetch(`${TABLE_ASSETS}?id=in.(${idList})`, { method: 'DELETE' });
+          }
+          const idSet = new Set(chunk.map(String));
+          allRecords = allRecords.filter(r => !idSet.has(String(r.id)));
+        }
+        await logHistory('Exclusão Selecionada', 'Estoque TI', `${ids.length} itens`, 'Estoque TI', 'Removidos via seleção múltipla', 'David (TI)');
+        selectedStockIds.clear();
+        saveLocalCache();
+        splitRecords();
+        refreshAllUI();
+        showToast(`${ids.length} item(ns) excluído(s) do Estoque TI!`, 'info');
+      } catch (err) {
+        showToast(`Erro ao excluir selecionados: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🗑️ Excluir Selecionados';
+      }
+    });
+
+    // Auto-fill S/N when selecting a PC or Monitor in Pull Stock Modal
+    document.getElementById('pullStockPcSelect').addEventListener('change', (e) => {
+      const item = stockItems.find(s => String(s.id) === String(e.target.value));
+      document.getElementById('pullPcSerialInput').value = item?.numero_serie || '';
+    });
+    document.getElementById('pullStockMonitorSelect').addEventListener('change', (e) => {
+      const item = stockItems.find(s => String(s.id) === String(e.target.value));
+      document.getElementById('pullMonSerialInput').value = (item && isMonitorOnlyStock(item)) ? (item.numero_serie || '') : '';
     });
 
     // Team Notes (Keep TI) Events
@@ -5703,6 +6004,7 @@ Regras obrigatórias:
         const el = document.getElementById(id);
         if (el) el.classList.add('modal-backdrop-enhanced');
       });
+      initClickerWidget();
       try {
         loadAllData();
       } catch (err) {
@@ -5711,11 +6013,169 @@ Regras obrigatórias:
       }
     }
 
+    // ==================== DISCREET INFINITE CLICKER GAME ====================
+    function initClickerWidget() {
+      const mainBtn = document.getElementById('clickerMainBtn');
+      if (!mainBtn) return;
+
+      const SAVE_KEY = 'speed181_clicker_save_v1';
+      const UPGRADES = [
+        { id: 'mouse', name: '🖱️ Mouse Gamer', desc: '+1/clique', baseCost: 15, mult: 1.55, type: 'click', power: 1 },
+        { id: 'coffee', name: '☕ Café do TI', desc: '+1/seg', baseCost: 40, mult: 1.5, type: 'cps', power: 1 },
+        { id: 'script', name: '⚡ Auto-Script', desc: '+5/seg', baseCost: 220, mult: 1.55, type: 'cps', power: 5 },
+        { id: 'server', name: '🖥️ Rack Turbo', desc: '+25/seg', baseCost: 1200, mult: 1.6, type: 'cps', power: 25 }
+      ];
+
+      let game = { points: 0, totalClicks: 0, levels: { mouse: 0, coffee: 0, script: 0, server: 0 } };
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+        if (saved && typeof saved.points === 'number') {
+          game = {
+            points: saved.points || 0,
+            totalClicks: saved.totalClicks || 0,
+            levels: { mouse: 0, coffee: 0, script: 0, server: 0, ...(saved.levels || {}) }
+          };
+        }
+      } catch (_) {}
+
+      function getPerClick() {
+        return 1 + (game.levels.mouse || 0) * 1;
+      }
+
+      function getCps() {
+        return UPGRADES.reduce((acc, u) => u.type === 'cps' ? acc + (game.levels[u.id] || 0) * u.power : acc, 0);
+      }
+
+      function getUpgradeCost(u) {
+        const lvl = game.levels[u.id] || 0;
+        return Math.floor(u.baseCost * Math.pow(u.mult, lvl));
+      }
+
+      function formatCompact(num) {
+        const n = Math.floor(num);
+        if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+        return String(n);
+      }
+
+      function saveGame() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch (_) {}
+      }
+
+      function renderClicker() {
+        const pts = Math.floor(game.points);
+        const perClick = getPerClick();
+        const cps = getCps();
+
+        const miniEl = document.getElementById('clickerMiniScore');
+        const scoreEl = document.getElementById('clickerScore');
+        const statsEl = document.getElementById('clickerStats');
+        const shopEl = document.getElementById('clickerShop');
+
+        if (miniEl) miniEl.textContent = formatCompact(pts);
+        if (scoreEl) scoreEl.textContent = pts.toLocaleString('pt-BR');
+        if (statsEl) statsEl.textContent = `+${perClick}/clique • ${cps}/seg`;
+
+        if (shopEl) {
+          shopEl.innerHTML = UPGRADES.map(u => {
+            const lvl = game.levels[u.id] || 0;
+            const cost = getUpgradeCost(u);
+            const canBuy = game.points >= cost;
+            return `
+              <button type="button" data-ck-buy="${u.id}" ${canBuy ? '' : 'disabled'}
+                class="w-full px-2 py-1.5 rounded-lg border text-left flex items-center justify-between transition ${canBuy ? 'bg-zinc-800/90 hover:bg-zinc-700 border-emerald-500/45 text-white cursor-pointer' : 'bg-zinc-900/70 border-zinc-800 text-zinc-500 cursor-not-allowed'}">
+                <div class="leading-tight">
+                  <div class="text-[10px] font-extrabold">${u.name} <span class="text-zinc-400">Nv.${lvl}</span></div>
+                  <div class="text-[9px] text-emerald-400/90 font-semibold">${u.desc}</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded bg-black/40 text-[10px] font-black ${canBuy ? 'text-amber-300' : 'text-zinc-600'}">${formatCompact(cost)}</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      mainBtn.addEventListener('click', (e) => {
+        const gain = getPerClick();
+        game.points += gain;
+        game.totalClicks += 1;
+
+        const rect = mainBtn.getBoundingClientRect();
+        const floater = document.createElement('span');
+        floater.className = 'click-float-num';
+        floater.textContent = `+${gain}`;
+        floater.style.left = `${(e.clientX ? e.clientX - rect.left : rect.width / 2)}px`;
+        floater.style.top = `${(e.clientY ? e.clientY - rect.top : rect.height / 2)}px`;
+        mainBtn.appendChild(floater);
+        setTimeout(() => floater.remove(), 660);
+
+        renderClicker();
+        saveGame();
+      });
+
+      document.getElementById('clickerShop')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ck-buy]');
+        if (!btn) return;
+        const u = UPGRADES.find(item => item.id === btn.dataset.ckBuy);
+        if (!u) return;
+        const cost = getUpgradeCost(u);
+        if (game.points < cost) return;
+        game.points -= cost;
+        game.levels[u.id] = (game.levels[u.id] || 0) + 1;
+        renderClicker();
+        saveGame();
+      });
+
+      document.getElementById('clickerResetBtn')?.addEventListener('click', () => {
+        game = { points: 0, totalClicks: 0, levels: { mouse: 0, coffee: 0, script: 0, server: 0 } };
+        saveGame();
+        renderClicker();
+      });
+
+      // Passive auto-click loop (updates 4x per second smoothly)
+      setInterval(() => {
+        const cps = getCps();
+        if (cps > 0) {
+          game.points += cps / 4;
+          renderClicker();
+        }
+      }, 250);
+
+      setInterval(saveGame, 4000);
+      renderClicker();
+    }
+
     if (document.readyState === 'loading') {
       window.addEventListener('DOMContentLoaded', startApp);
     } else {
       startApp();
     }
   </script>
+
+  <!-- ==================== DISCREET INFINITE CLICKER WIDGET ==================== -->
+  <div id="clickerWidget" title="Passe o mouse para jogar o Click Infinito TI">
+    <div id="clickerMini">
+      <span class="text-xl leading-none">⚡</span>
+      <span id="clickerMiniScore" class="text-[10px] font-black text-amber-300 font-mono">0</span>
+    </div>
+
+    <div id="clickerExpanded">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-black text-white leading-none">⚡ Speed+ Clicker</div>
+          <div id="clickerStats" class="text-[9.5px] text-zinc-400 font-semibold mt-0.5">+1/clique • 0/seg</div>
+        </div>
+        <button id="clickerResetBtn" type="button" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-rose-900/60 text-[9px] font-bold text-zinc-400 hover:text-rose-200 cursor-pointer" title="Zerar progresso">Zerar</button>
+      </div>
+
+      <button id="clickerMainBtn" type="button" class="w-full py-3.5 rounded-xl bg-gradient-to-br from-[#C83E3B] to-amber-600 hover:from-[#d94a47] hover:to-amber-500 border border-amber-400/40 shadow-lg shadow-red-950/50 text-center cursor-pointer overflow-visible">
+        <div id="clickerScore" class="text-2xl font-black text-white font-mono leading-none">0</div>
+        <div class="text-[10px] font-extrabold text-amber-100/90 mt-1">CLIQUE AQUI ⚡</div>
+      </button>
+
+      <div id="clickerShop" class="space-y-1 overflow-y-auto pr-0.5"></div>
+    </div>
+  </div>
 </body>
 </html>
